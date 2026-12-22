@@ -415,18 +415,53 @@ every few minutes (the interval is yours to set) to say "still alive"; the servi
 pings stop — a dead NAS, a crashed container, or a full internet outage.
 Watches the watchman.
 
-### Ask Claude about your internet (MCP)
+### Ask an AI assistant about your internet (MCP)
 
 ConnectionWatcher exposes a Model Context Protocol endpoint at `/mcp`, so
-an MCP host can query the node directly:
+Claude, GitHub Copilot, ChatGPT, or any other MCP host that can reach it
+can query the node directly. The setups below register it for your user
+account rather than for one repository, so it is there whatever you are
+working on. Replace `nas.example.com` with your node's address, or use
+`localhost` if ConnectionWatcher runs on the same PC.
+
+**Claude Code** — `--scope user` matters here; without it, Claude Code
+registers the server only for the folder you happen to be in:
 
 ```bash
-claude mcp add --transport http conwatch http://nas.example.com:8080/mcp
+claude mcp add --scope user --transport http conwatch http://nas.example.com:8080/mcp
 ```
 
+**GitHub Copilot** — the Copilot CLI always adds servers to your user
+configuration (`~/.copilot/mcp-config.json`):
+
+```bash
+copilot mcp add --transport http conwatch http://nas.example.com:8080/mcp
+```
+
+Copilot sessions in VS Code read the same file. To set it up from VS Code
+instead, run **MCP: Add Server** from the Command Palette, give it the
+URL, and choose **Copilot Global** as the destination.
+
+**ChatGPT desktop app and Codex** — in the desktop app, open **Settings →
+MCP servers → Add server**, name it `conwatch`, choose **Streamable
+HTTP**, enter `http://nas.example.com:8080/mcp`, then save and select
+**Restart**. Or use the Codex CLI, which shares its configuration
+(`~/.codex/config.toml`) with the desktop app:
+
+```bash
+codex mcp add conwatch --url http://nas.example.com:8080/mcp
+```
+
+**ChatGPT on the web** does not read that configuration, and it connects
+from OpenAI's servers, which cannot reach an address on your LAN. Don't
+forward the port to make it work: the endpoint has no login. OpenAI's
+[Secure MCP Tunnel](https://developers.openai.com/api/docs/guides/secure-mcp-tunnels)
+is built for private servers like this one, but the desktop app is much
+simpler.
+
 Then just ask — "how was my internet last night?", "any glitches today?",
-"what did the verdict blame on Tuesday?" — and Claude answers from the
-actual database via five read-only tools: `get_current_status`,
+"what did the verdict blame on Tuesday?" — and the assistant answers from
+the actual database via five read-only tools: `get_current_status`,
 `get_connection_report`, `get_transitions`, `get_glitches`, and
 `list_discoveries` (that last one follows the admin gate, since the
 discoveries inbox is a network inventory). The endpoint is open like the
